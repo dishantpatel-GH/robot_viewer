@@ -1124,6 +1124,179 @@
             white-space: pre-wrap;
         }
 
+        /* Mass readout (sits in the gap between the toolbar and the panels) */
+        #mass-summary {
+            position: fixed;
+            top: 62px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 3px 12px;
+            max-width: calc(100vw - 40px);
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px) saturate(150%);
+            -webkit-backdrop-filter: blur(20px) saturate(150%);
+            border: 0.5px solid var(--glass-border);
+            border-radius: 11px;
+            box-shadow: var(--glass-shadow);
+            font-size: 11px;
+            line-height: 14px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            pointer-events: none;
+            user-select: none;
+            z-index: 60;
+        }
+
+        #mass-summary.visible {
+            display: flex;
+        }
+
+        /* MJCF models show the simulation bar in the same place: move below it */
+        #mujoco-simulation-bar[style*="flex"] ~ #mass-summary {
+            top: 122px;
+        }
+
+        .mass-item {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .mass-label,
+        .mass-share,
+        .mass-hint {
+            color: var(--text-tertiary);
+        }
+
+        .mass-name {
+            color: var(--accent);
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 220px;
+        }
+
+        .mass-value {
+            color: var(--text-primary);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mass-separator {
+            flex-shrink: 0;
+            width: 1px;
+            height: 12px;
+            background: var(--glass-border);
+        }
+
+        /* Mass panel: one row per link, robot total at the end */
+        #floating-mass-panel {
+            top: 80px;
+            left: calc(100vw - 360px - 20px);
+            width: 360px;
+            height: calc(100vh - 100px);
+            transition: all 0.4s var(--spring);
+        }
+
+        /* Below this width the bottom help bar reaches under the panel: stop above it so the total stays readable */
+        @media (max-width: 1500px) {
+            #floating-mass-panel {
+                height: calc(100vh - 80px - 56px);
+            }
+        }
+
+        #mass-list {
+            min-height: 0;
+            overflow-y: auto;
+            scrollbar-gutter: stable;
+            padding: 4px 0;
+        }
+
+        .mass-table-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 72px 48px;
+            column-gap: 10px;
+            align-items: baseline;
+            padding: 5px 16px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        .mass-table-row > :nth-child(n + 2) {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .mass-table-head {
+            padding-top: 8px;
+            padding-bottom: 8px;
+            font-size: 11px;
+            color: var(--text-tertiary);
+            border-bottom: 0.5px solid var(--glass-border);
+        }
+
+        .mass-row {
+            /* With the list's 4px margin and 10px scrollbar gutter this matches the 16px of the header and total rows */
+            padding-right: 2px;
+            cursor: pointer;
+        }
+
+        .mass-row:hover {
+            background: rgba(128, 128, 128, 0.14);
+        }
+
+        .mass-row.active {
+            background: var(--accent-secondary);
+        }
+
+        .mass-row.active .mass-cell-name {
+            color: var(--accent);
+        }
+
+        .mass-cell-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .mass-cell-value {
+            color: var(--text-primary);
+        }
+
+        .mass-cell-share,
+        .mass-row.massless {
+            color: var(--text-tertiary);
+        }
+
+        .mass-row.massless .mass-cell-value {
+            color: inherit;
+        }
+
+        .mass-table-total {
+            padding-top: 12px;
+            padding-bottom: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            border-top: 0.5px solid var(--glass-border);
+        }
+
+        .mass-table-total.empty {
+            display: none;
+        }
+
+        #mass-total-share {
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--text-tertiary);
+        }
+
         /* File tree styles */
         .file-tree {
             font-size: 13px;
@@ -2994,6 +3167,9 @@
                     <button class="tool-button" id="toggle-model-tree">
                         <span class="tool-button-text" data-i18n="structure"></span>
                     </button>
+                    <button class="tool-button" id="toggle-mass-panel">
+                        <span class="tool-button-text" data-i18n="mass"></span>
+                    </button>
                     <button class="tool-button" id="open-editor-btn">
                         <span class="tool-button-text" data-i18n="edit"></span>
                     </button>
@@ -3022,6 +3198,8 @@
                     <span data-i18n="mujocoSimulate"></span>
                 </button>
             </div>
+
+            <div id="mass-summary"></div>
 
             <canvas id="canvas"></canvas>
 
@@ -3077,6 +3255,26 @@
                         </svg>
                         <div id="graph-empty-state" class="empty-state" data-i18n="noModel"></div>
                     </div>
+                </div>
+            </div>
+
+            <div id="floating-mass-panel" class="floating-panel" style="display: none;">
+                <div class="floating-panel-header">
+                    <span data-i18n="mass"></span>
+                    <button class="panel-close-btn" data-panel="floating-mass-panel">✕</button>
+                </div>
+                <div class="mass-table-row mass-table-head">
+                    <span data-i18n="massColLink"></span>
+                    <span data-i18n="massColMass"></span>
+                    <span data-i18n="massColShare"></span>
+                </div>
+                <div class="floating-panel-content" id="mass-list">
+                    <div class="empty-state" data-i18n="noModel"></div>
+                </div>
+                <div class="mass-table-row mass-table-total empty" id="mass-total">
+                    <span data-i18n="robotMass"></span>
+                    <span id="mass-total-value"></span>
+                    <span id="mass-total-share"></span>
                 </div>
             </div>
 

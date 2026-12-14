@@ -1,4 +1,13 @@
 /* Keep the canvas visible and every control reachable on smaller screens. */
+@media (min-width: 1024px) and (max-width: 1340px) {
+    /* The full toolbar needs about 1335px: tighten its buttons before it runs off-screen */
+    #top-control-bar .control-button,
+    #top-control-bar .tool-button {
+        padding-left: 9px;
+        padding-right: 9px;
+    }
+}
+
 @media (max-width: 1100px) {
     #top-control-bar {
         overflow-x: auto;
@@ -117,6 +126,7 @@
     #floating-files-panel,
     #floating-joints-panel,
     #floating-model-tree,
+    #floating-mass-panel,
     #floating-help-panel,
     #code-editor-panel {
         top: auto !important;
@@ -298,6 +308,24 @@
         max-width: calc(100% - 24px);
     }
 
+    #mass-summary,
+    #mujoco-simulation-bar[style*="flex"] ~ #mass-summary {
+        top: auto;
+        bottom: calc(var(--mobile-drawer-inset, 0px) + 22px);
+        max-width: calc(100% - 24px);
+        flex-wrap: wrap;
+        justify-content: center;
+        row-gap: 2px;
+    }
+
+    #mass-summary .mass-item {
+        max-width: 100%;
+    }
+
+    #mass-summary .mass-separator {
+        display: none;
+    }
+
     #animation-workspace {
         left: var(--mobile-left) !important;
         right: var(--mobile-right) !important;
@@ -375,6 +403,7 @@
     #floating-files-panel,
     #floating-joints-panel,
     #floating-model-tree,
+    #floating-mass-panel,
     #floating-help-panel,
     #code-editor-panel {
         top: var(--mobile-toolbar-bottom) !important;

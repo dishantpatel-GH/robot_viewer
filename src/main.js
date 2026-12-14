@@ -20,6 +20,8 @@ import { PoseController } from './animation/runtime/PoseController.js';
 import { AnimationWorkspace } from './animation/ui/AnimationWorkspace.js';
 import { MobileLayout } from './ui/MobileLayout.js';
 import { ViewGizmo } from './ui/ViewGizmo.js';
+import { MassDisplay } from './ui/MassDisplay.js';
+import { MassPanel } from './ui/MassPanel.js';
 import './ui/mobile-layout.css';
 import './ui/view-gizmo.css';
 
@@ -45,6 +47,8 @@ class App {
         this.mujocoSimulationManager = null;
         this.poseController = null;
         this.animationWorkspace = null;
+        this.massDisplay = null;
+        this.massPanel = null;
         this.currentModel = null;
         this.currentMJCFFile = null;
         this.currentMJCFModel = null;
@@ -132,6 +136,17 @@ class App {
             this.poseController = new PoseController(this.sceneManager);
             this.sceneManager.setPoseController(this.poseController);
 
+            // Mass readout and mass panel follow the hovered / selected link
+            this.massDisplay = new MassDisplay();
+            this.massPanel = new MassPanel();
+            this.massPanel.onSelectLink = (linkName) => {
+                this.selectLink(this.sceneManager.currentModel?.links?.get(linkName));
+            };
+            this.sceneManager.highlightManager.onActiveLinkChanged = (link, isSelected) => {
+                this.massDisplay.setActiveLink(link?.name || null, isSelected);
+                this.massPanel.setActiveLink(link?.name || null, isSelected);
+            };
+
             // Create USD viewer container (container only, WASM initialized on demand)
             this.createUSDViewerContainer();
 
@@ -173,6 +188,11 @@ class App {
             // Initialize panel manager
             this.panelManager = new PanelManager();
             this.panelManager.initAllPanels();
+
+            // The mass panel opens over the structure panel, so raise it when toggled
+            document.getElementById('toggle-mass-panel')?.addEventListener('click', () => {
+                this.panelManager.bringToFront(document.getElementById('floating-mass-panel'));
+            });
 
             // Pass ModelGraphView reference to PanelManager (set after modelGraphView initialization)
             if (this.modelGraphView) {
@@ -387,6 +407,8 @@ class App {
 
             this.currentModel = model;
             this.animationWorkspace?.setModel(null, file.name);
+            this.massDisplay?.setModel(null);
+            this.massPanel?.setModel(null);
             this.updateModelInfo(model, file);
 
             // Hide snapshot if exists
@@ -427,6 +449,8 @@ class App {
 
         this.currentModel = model;
         this.animationWorkspace?.setModel(isMesh ? null : model, file.name);
+        this.massDisplay?.setModel(isMesh ? null : model);
+        this.massPanel?.setModel(isMesh ? null : model);
 
         // Force render current state first (important!)
         this.sceneManager.redraw();
@@ -651,7 +675,13 @@ class App {
                     return obj.isMesh && obj.visible;
                 });
 
-                if (modelIntersects.length === 0) {
+                // Click on a link (not a drag): select it so its mass stays on screen
+                const dragControls = this.sceneManager.dragControls;
+                const clickedLink = dragControls?.enabled ? dragControls.hovered : null;
+
+                if (clickedLink) {
+                    this.selectLink(clickedLink);
+                } else if (modelIntersects.length === 0) {
                     this.sceneManager.highlightManager.clearHighlight();
 
                     // Clear selection in graph
@@ -669,6 +699,35 @@ class App {
 
             mouseDownPos = null;
         }, true);
+    }
+
+    /**
+     * Select a link from outside the structure graph (3D view, mass panel).
+     * Selecting the selected link again deselects it.
+     */
+    selectLink(link) {
+        if (!link || !this.sceneManager) return;
+
+        const highlightManager = this.sceneManager.highlightManager;
+        const model = this.sceneManager.currentModel;
+
+        // The graph's own selection no longer applies; a measurement in progress is left alone
+        if (this.modelGraphView) {
+            this.modelGraphView.clearAllSelections(d3.select('#model-graph-svg'), { keepMeasurement: true });
+        }
+
+        if (highlightManager.selectedLink?.name === link.name) {
+            highlightManager.clearHighlight();
+
+            // A link still under the pointer keeps its hover highlight
+            const hovered = this.sceneManager.dragControls?.hovered;
+            if (hovered) {
+                highlightManager.highlightLink(hovered, model);
+            }
+            return;
+        }
+
+        highlightManager.selectLink(link, model);
     }
 
     /**
@@ -903,6 +962,8 @@ class App {
     handleLanguageChanged(lang) {
         i18n.setLanguage(lang);
         this.sceneManager?.viewGizmo?.refreshLanguage();
+        this.massDisplay?.refreshLanguage();
+        this.massPanel?.refreshLanguage();
         this.animationWorkspace?.refreshLanguage();
 
         // Update code editor save status text

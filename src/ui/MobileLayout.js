@@ -7,6 +7,7 @@ export class MobileLayout {
             ['floating-files-panel', 'toggle-files-panel'],
             ['floating-joints-panel', 'toggle-joints-panel'],
             ['floating-model-tree', 'toggle-model-tree'],
+            ['floating-mass-panel', 'toggle-mass-panel'],
             ['floating-help-panel', 'help-button'],
             ['code-editor-panel', 'open-editor-btn'],
             ['animation-workspace', 'toggle-animation-panel']

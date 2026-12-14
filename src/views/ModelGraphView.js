@@ -383,7 +383,7 @@ export class ModelGraphView {
 
                 if (d.data.data && this.sceneManager) {
                     this.sceneManager.highlightManager.clearHighlight();
-                    this.sceneManager.highlightManager.highlightLink(d.data.data, this.sceneManager.currentModel);
+                    this.sceneManager.highlightManager.selectLink(d.data.data, this.sceneManager.currentModel);
                 }
 
                 // Jump to link definition in code editor
@@ -674,7 +674,7 @@ export class ModelGraphView {
     /**
      * Clear all selection states (unified handling, ensure styles are correctly reset)
      */
-    clearAllSelections(svg) {
+    clearAllSelections(svg, { keepMeasurement = false } = {}) {
         // Get current theme
         const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
         const isLightTheme = currentTheme === 'light';
@@ -693,6 +693,8 @@ export class ModelGraphView {
             .style('stroke', 'transparent');
         svg.selectAll('.graph-joint-group .joint-capsule-bg')
             .style('fill', defaultBg);
+
+        if (keepMeasurement) return;
 
         // Clear all measurement selection states
         svg.selectAll('.graph-node').classed('measurement-selected', false);

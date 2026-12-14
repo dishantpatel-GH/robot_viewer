@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { computeLinkMass } from '../utils/MassCalculator.js';
 
 /**
  * HighlightManager - Handles link highlighting and hover information display
@@ -7,6 +8,10 @@ export class HighlightManager {
     constructor(sceneManager) {
         this.sceneManager = sceneManager;
         this.currentHighlightedLink = null;
+        // Link pinned by a click; unlike a hover highlight it survives the pointer moving away
+        this.selectedLink = null;
+        // Called with (link | null, isSelected) whenever the highlighted link changes
+        this.onActiveLinkChanged = null;
 
         // Highlight material
         this.highlightMaterial = new THREE.MeshPhongMaterial({
@@ -30,30 +35,75 @@ export class HighlightManager {
 
         // If there's a previously highlighted link, unhighlight it first
         if (this.currentHighlightedLink) {
-            this.unhighlightLink(this.currentHighlightedLink, currentModel);
+            this.removeHighlight(this.currentHighlightedLink, currentModel);
         }
 
-        // Record currently highlighted link
-        this.currentHighlightedLink = link;
-
-        // Highlight all meshes of the link (including child links connected via fixed joints)
-        if (link.threeObject) {
-            this.highlightLinkGeometry(link.threeObject, currentModel);
-        }
-
-        // Show hover info
-        this.showHoverInfo(link, currentModel);
+        this.applyHighlight(link, currentModel);
+        this.notifyActiveLink();
 
         // Trigger redraw immediately
         this.sceneManager.redraw();
     }
 
     /**
-     * Unhighlight link
+     * Unhighlight link (hover left it). The selected link outlives hover:
+     * it stays highlighted, and is restored after hovering another link.
      */
     unhighlightLink(link, currentModel) {
         if (!link) return;
 
+        const selected = this.selectedLink;
+        if (selected && selected.name === link.name) {
+            return;
+        }
+
+        this.removeHighlight(link, currentModel);
+        if (selected) {
+            this.applyHighlight(selected, currentModel);
+        }
+        this.notifyActiveLink();
+
+        // Trigger redraw immediately
+        this.sceneManager.redraw();
+    }
+
+    /**
+     * Select link: keep it highlighted until another link is selected
+     * or the highlight is cleared
+     */
+    selectLink(link, currentModel) {
+        if (!link) return;
+
+        this.selectedLink = link;
+
+        // Already highlighted by hover, only its selected state changed
+        if (this.currentHighlightedLink && this.currentHighlightedLink.name === link.name) {
+            this.notifyActiveLink();
+            return;
+        }
+
+        this.highlightLink(link, currentModel);
+    }
+
+    /**
+     * Highlight link meshes (including child links connected via fixed joints) and show its info
+     */
+    applyHighlight(link, currentModel) {
+        // Record currently highlighted link
+        this.currentHighlightedLink = link;
+
+        if (link.threeObject) {
+            this.highlightLinkGeometry(link.threeObject, currentModel);
+        }
+
+        // Show hover info
+        this.showHoverInfo(link, currentModel);
+    }
+
+    /**
+     * Restore link meshes and hide its info
+     */
+    removeHighlight(link, currentModel) {
         // Clear current highlighted link record (use name comparison)
         if (this.currentHighlightedLink && this.currentHighlightedLink.name === link.name) {
             this.currentHighlightedLink = null;
@@ -66,9 +116,15 @@ export class HighlightManager {
 
         // Hide hover info
         this.hideHoverInfo();
+    }
 
-        // Trigger redraw immediately
-        this.sceneManager.redraw();
+    /**
+     * Report the highlighted link and whether it is the selection
+     */
+    notifyActiveLink() {
+        const link = this.currentHighlightedLink;
+        const isSelected = !!link && !!this.selectedLink && this.selectedLink.name === link.name;
+        this.onActiveLinkChanged?.(link, isSelected);
     }
 
     /**
@@ -293,54 +349,11 @@ export class HighlightManager {
         }
 
         // Line 3: Display mass (including all child links connected via fixed joints)
-        let totalMass = 0;
-        let hasMass = false;
-        let mergedLinks = [];  // Collect all merged link names
+        const massInfo = computeLinkMass(currentModel, link.name);
+        const mergedLinks = massInfo ? massInfo.rigid.links.slice(1) : [];  // All merged link names
 
-        // Recursively calculate mass of all fixed child links
-        const calculateTotalMass = (linkObj, isRoot = true) => {
-            // Get current link's mass and name
-            const linkName = linkObj.name;
-            if (linkName && currentModel?.links && currentModel.links.has(linkName)) {
-                const linkData = currentModel.links.get(linkName);
-
-                // Record link name (root link handled separately)
-                if (!isRoot) {
-                    mergedLinks.push(linkName);
-                }
-
-                // Accumulate mass
-                if (linkData.inertial && linkData.inertial.mass !== undefined && linkData.inertial.mass > 0) {
-                    totalMass += linkData.inertial.mass;
-                    hasMass = true;
-                }
-            }
-
-            // Traverse child objects, find child links connected via fixed joints
-            for (const child of linkObj.children) {
-                if (child.isURDFJoint || child.type === 'URDFJoint') {
-                    const jointName = child.name;
-                    if (jointName && currentModel?.joints && currentModel.joints.has(jointName)) {
-                        const joint = currentModel.joints.get(jointName);
-
-                        // If it's a fixed joint, continue accumulating child link's mass
-                        if (joint.type === 'fixed') {
-                            for (const grandChild of child.children) {
-                                if (grandChild.type === 'URDFLink' || grandChild.isURDFLink) {
-                                    calculateTotalMass(grandChild, false);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        };
-
-        // Start calculating total mass from current link
-        calculateTotalMass(link.threeObject, true);
-
-        if (hasMass) {
-            linkMassEl.textContent = `Mass: ${totalMass.toFixed(4)} kg`;
+        if (massInfo && massInfo.rigid.massLinkCount > 0) {
+            linkMassEl.textContent = `Mass: ${massInfo.rigid.mass.toFixed(4)} kg`;
         } else {
             linkMassEl.textContent = 'Mass: N/A';
         }
@@ -423,13 +436,18 @@ export class HighlightManager {
     }
 
     /**
-     * Clear all highlights
+     * Clear all highlights, including the selection
      */
     clearHighlight() {
+        this.selectedLink = null;
+
         // Clear link highlight
         if (this.currentHighlightedLink) {
-            this.unhighlightLink(this.currentHighlightedLink, this.sceneManager.currentModel);
+            this.removeHighlight(this.currentHighlightedLink, this.sceneManager.currentModel);
+            this.sceneManager.redraw();
         }
+
+        this.notifyActiveLink();
     }
 }
 

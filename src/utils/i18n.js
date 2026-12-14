@@ -164,6 +164,15 @@ export const translations = {
         'jointName': '关节',
         'mass': '质量',
         'mergedLinks': '合并的Links',
+        'robotMass': '整机质量',
+        'massSelected': '已选中',
+        'massHover': '悬停',
+        'massWithChildren': '含 {n} 个子Link',
+        'massSelectHint': '点击部件查看质量',
+        'massColLink': 'Link',
+        'massColMass': '质量 (kg)',
+        'massColShare': '占比',
+        'massNoData': '无质量数据',
 
         // 文件类型
         'model': '模型',
@@ -355,6 +364,15 @@ export const translations = {
         'jointName': 'Joint',
         'mass': 'Mass',
         'mergedLinks': 'Merged Links',
+        'robotMass': 'Robot mass',
+        'massSelected': 'Selected',
+        'massHover': 'Hover',
+        'massWithChildren': 'With {n} child links',
+        'massSelectHint': 'Click a part to see its mass',
+        'massColLink': 'Link',
+        'massColMass': 'Mass (kg)',
+        'massColShare': 'Share',
+        'massNoData': 'no mass data',
 
         // File types
         'model': 'Model',

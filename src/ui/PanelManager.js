@@ -34,6 +34,23 @@ export class PanelManager {
     }
 
     /**
+     * Raise panel above all other floating panels
+     */
+    bringToFront(panel) {
+        const allPanels = document.querySelectorAll('.floating-panel, #code-editor-panel');
+        let maxZIndex = 50;
+
+        allPanels.forEach(p => {
+            const z = parseInt(window.getComputedStyle(p).zIndex) || 50;
+            if (z > maxZIndex && p !== panel) {
+                maxZIndex = z;
+            }
+        });
+
+        panel.style.zIndex = maxZIndex + 1;
+    }
+
+    /**
      * Setup panel drag and resize
      */
     setupPanelDragAndResize(panel, header) {
@@ -48,19 +65,7 @@ export class PanelManager {
         const resizeBorderWidth = 12;
 
         // Bring to front
-        const bringToFront = () => {
-            const allPanels = document.querySelectorAll('.floating-panel, #code-editor-panel');
-            let maxZIndex = 50;
-
-            allPanels.forEach(p => {
-                const z = parseInt(window.getComputedStyle(p).zIndex) || 50;
-                if (z > maxZIndex && p !== panel) {
-                    maxZIndex = z;
-                }
-            });
-
-            panel.style.zIndex = maxZIndex + 1;
-        };
+        const bringToFront = () => this.bringToFront(panel);
 
         // Mouse move to detect edges
         panel.addEventListener('mousemove', (e) => {
@@ -265,6 +270,7 @@ export class PanelManager {
         this.registerPanel('floating-files-panel');
         this.registerPanel('floating-joints-panel');
         this.registerPanel('floating-model-tree');
+        this.registerPanel('floating-mass-panel');
         this.registerPanel('floating-help-panel');
         this.registerPanel('code-editor-panel', '.code-editor-header');
 
