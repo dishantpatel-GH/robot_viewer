@@ -1,3 +1,5 @@
+> **Modified copy.** This repository is a fork of [fan-ziqi/robot_viewer](https://github.com/fan-ziqi/robot_viewer) by Ziqi Fan, published at <https://dishantpatel-gh.github.io/robot_viewer/>. It adds a mass readout and a Mass panel; everything else is the original project, used under its [Apache-2.0 license](LICENSE). See [Changes in this copy](#changes-in-this-copy). The original live demo is at <http://viewer.robotsfan.com/>.
+
 ![screenshot](./docs/screenshot.png)
 
 ---
@@ -35,6 +37,13 @@
 - **Code Editor**: Built-in CodeMirror editor with syntax highlighting and live preview
 - **Physics Simulation**: Integrated MuJoCo engine for dynamics simulation (MJCF models)
 - **Scene Management**: File tree and scene graph visualization with hierarchical structure
+
+## Changes in this copy
+
+Changed in December 2026 relative to upstream v1.5.0:
+
+- **Added**: `src/utils/MassCalculator.js`, `src/ui/MassDisplay.js`, `src/ui/MassPanel.js`, `tests/mass/mass-calculator.test.js` (the mass readout and Mass panel) and `.github/workflows/pages.yml` (GitHub Pages deployment).
+- **Modified**: `index.html`, `src/main.js`, `src/renderer/HighlightManager.js`, `src/views/ModelGraphView.js`, `src/ui/PanelManager.js`, `src/ui/UIController.js`, `src/ui/MobileLayout.js`, `src/ui/mobile-layout.css`, `src/utils/i18n.js`, `package.json` and this README.
 
 ## Getting Started
 
